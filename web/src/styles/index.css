@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+@theme {
+  --color-teak: #2a1710;
+  --color-teak-2: #3b2212;
+  --color-teak-3: #5a3820;
+  --color-maroon: #6e1d1d;
+  --color-maroon-2: #8a2a24;
+  --color-gold: #c9a24a;
+  --color-gold-2: #e3c77d;
+  --color-gold-3: #9a7428;
+  --color-terracotta: #b4572e;
+  --color-sand: #d9c3a0;
+  --color-ivory: #f6efe1;
+  --color-ivory-2: #ece1c9;
+  --color-ink: #2a1710;
+  --color-muted: #6b5644;
+
+  --font-display: "Cormorant Garamond", "Noto Serif Tamil", Georgia, serif;
+  --font-label: "Marcellus", "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Jost", "Noto Serif Tamil", system-ui, sans-serif;
+  --font-tamil: "Noto Serif Tamil", serif;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    @apply bg-teak font-sans text-ink antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+  :focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+}
+
+@layer components {
+  /* Ivory "invitation card" surface: paper tone, gold hairline and an inset rule. */
+  .paper {
+    background-color: var(--color-ivory);
+    background-image:
+      radial-gradient(rgba(122, 82, 40, 0.06) 1px, transparent 1px),
+      radial-gradient(rgba(122, 82, 40, 0.04) 1px, transparent 1px);
+    background-size: 7px 7px, 11px 11px;
+    background-position: 0 0, 3px 5px;
+  }
+  .gilt-rule {
+    box-shadow: inset 0 0 0 1px rgba(201, 162, 74, 0.55), inset 0 0 0 5px var(--color-ivory), inset 0 0 0 6px rgba(201, 162, 74, 0.35);
+  }
+  /* Dark teak glass used for HUD elements floating over the 3D scene. */
+  .teak-glass {
+    background: linear-gradient(180deg, rgba(42, 23, 16, 0.86), rgba(30, 16, 10, 0.9));
+    border: 1px solid rgba(201, 162, 74, 0.35);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(6px);
+  }
+  .eyebrow { @apply font-label text-[11px] uppercase tracking-[0.28em]; }
+  .btn-gold {
+    @apply inline-flex items-center justify-center gap-2 rounded-[3px] px-5 py-3 font-label text-[12px] uppercase tracking-[0.22em] transition duration-200 disabled:opacity-50;
+    color: #2a1710;
+    background: linear-gradient(180deg, #e9cf86, #c9a24a 55%, #a98330);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 10px rgba(0, 0, 0, 0.18);
+  }
+  .btn-gold:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+  .btn-gold:active:not(:disabled) { transform: translateY(0); filter: brightness(0.97); }
+  .btn-maroon {
+    @apply inline-flex items-center justify-center gap-2 rounded-[3px] bg-maroon px-5 py-3 font-label text-[12px] uppercase tracking-[0.22em] text-ivory transition duration-200 hover:bg-maroon-2 disabled:opacity-50;
+    box-shadow: inset 0 0 0 1px rgba(227, 199, 125, 0.35);
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-[3px] border border-gold/60 px-5 py-3 font-label text-[12px] uppercase tracking-[0.22em] transition duration-200 hover:bg-gold/10 disabled:opacity-50;
+  }
+  .field {
+    @apply w-full rounded-[3px] border border-sand bg-white/70 px-3 py-2.5 text-[15px] text-ink outline-none transition placeholder:text-muted/60 focus:border-gold focus:ring-2 focus:ring-gold/25;
+  }
+  .label { @apply mb-1.5 block font-label text-[11px] uppercase tracking-[0.2em] text-muted; }
+  .chip {
+    @apply rounded-[3px] border border-sand bg-white/60 px-3 py-2 text-[14px] transition hover:border-gold;
+  }
+  .chip[aria-pressed="true"], .chip[aria-checked="true"] {
+    @apply border-maroon bg-maroon text-ivory;
+  }
+}
+
+/* Kolam-dot divider used between sections. */
+.kolam-rule {
+  height: 14px;
+  background:
+    radial-gradient(circle, var(--color-gold) 1.6px, transparent 2px) center / 14px 14px repeat-x;
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "karaikudi",
+  "private": true,
+  "version": "0.1.0",
+  "description": "KARAIKUDI – An Immersive Tamil Heritage Photography Gallery (web + API)",
+  "workspaces": ["web", "server"],
+  "scripts": {
+    "dev": "npm run dev --workspace server & npm run dev --workspace web",
+    "build": "npm run build --workspace web && npm run typecheck --workspace server",
+    "test": "npm test --workspace server",
+    "samples": "npm run samples --workspace web"
+  }
+}
