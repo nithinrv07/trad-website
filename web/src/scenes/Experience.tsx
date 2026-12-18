@@ -11,6 +11,7 @@ import { HouseEntrance } from './HouseEntrance/HouseEntrance';
 import { ChettinadInterior } from './ChettinadInterior/ChettinadInterior';
 import { PhotographyRooms } from './PhotographyRooms/PhotographyRooms';
 import { DiningHall } from './DiningHall/DiningHall';
+import { Townsfolk } from './People/Townsfolk';
 import { loadPhotoTexture } from './PhotographyRooms/photoTextures';
 import { PlayerController } from '../systems/PlayerMovement/PlayerController';
 import { InteractionManager } from '../systems/InteractionManager/InteractionManager';
@@ -133,6 +134,7 @@ export default function Experience({ catalog, active, controlsEnabled, quality, 
         <ChettinadInterior shadows={high} quality={quality} />
         <PhotographyRooms catalog={catalog} />
         <DiningHall shadows={high} />
+        <Townsfolk quality={quality} />
       </Suspense>
       <PlayerController enabled={controlsEnabled} />
       <InteractionManager />

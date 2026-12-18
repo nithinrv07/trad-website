@@ -1,9 +1,10 @@
+import * as THREE from 'three';
 import { Batch } from '../shared/batch';
 import { archX, palm, tree } from '../shared/props';
 import { MANSION, STREET_HALF } from '../shared/layout';
 import { rng } from '../shared/textures';
 
-interface HouseSpec {
+export interface HouseSpec {
   side: -1 | 1;
   z0: number;
   z1: number;
@@ -13,6 +14,8 @@ interface HouseSpec {
   floors: 1 | 2;
   verandah: boolean;
   seed: number;
+  /** A tea stall set up on this house's thinnai. */
+  shop?: 'tea';
 }
 
 const PALETTE: [string, string, string][] = [
@@ -107,13 +110,8 @@ export function house(b: Batch, h: HouseSpec) {
   return { wallD };
 }
 
-export function buildStreet() {
-  const b = new Batch();
-
-  // Ground: packed earth everywhere, with stone drain edges along the street.
-  b.span('earth', -60, -0.2, -170, 70, 0, 80, { color: '#ffffff', uv: 5 });
-  for (const s of [-1, 1]) b.span('stone', s * STREET_HALF, 0, -170, s * (STREET_HALF + 0.35), 0.06, 80, { color: '#b5ab9c', uv: 1 });
-
+/** The street's houses, generated deterministically so people and props can find them. */
+export const STREET_HOUSES: HouseSpec[] = (() => {
   const houses: HouseSpec[] = [];
   const add = (side: -1 | 1, z0: number, z1: number, i: number) => {
     const [wall, trim, shutter] = PALETTE[(i * 3 + (side > 0 ? 1 : 0)) % PALETTE.length];
@@ -124,7 +122,32 @@ export function buildStreet() {
   [[-150, -132], [-132, -116], [-116, -100], [-100, -84], [-84, -66], [-66, -48], [-48, -30], [-30, -14], [-14, 2], [2, 18], [18, 34], [34, 50], [50, 66]].forEach(([z0, z1], i) => add(-1, z0, z1, i));
   // Right side: the hero mansion occupies z −16…16 (built in HouseEntrance), with lanes either side.
   [[-150, -132], [-132, -116], [-116, -100], [-100, -84], [-84, -66], [-66, -48], [-48, -34], [-34, -18], [18, 34], [34, 50], [50, 66]].forEach(([z0, z1], i) => add(1, z0, z1, i + 20));
-  for (const h of houses) house(b, h);
+  // The house just past the mansion keeps a tea stall on its thinnai.
+  const stall = houses.find((h) => h.side > 0 && h.z0 === 18)!;
+  Object.assign(stall, { verandah: true, shop: 'tea' as const, floors: 2 as const });
+  return houses;
+})();
+
+/** Where the tea stall's counter, bench and vendor stand. */
+export const TEA_STALL = { x: 6.55, z0: 21.4, z1: 24.9, benchX: 5.5, vendorX: 7.3 };
+
+export function buildStreet() {
+  const b = new Batch();
+
+  // Ground: packed earth everywhere, with stone drain edges along the street.
+  b.span('earth', -60, -0.2, -170, 70, 0, 80, { color: '#ffffff', uv: 5 });
+  for (const s of [-1, 1]) b.span('stone', s * STREET_HALF, 0, -170, s * (STREET_HALF + 0.35), 0.06, 80, { color: '#b5ab9c', uv: 1 });
+
+  for (const h of STREET_HOUSES) {
+    house(b, h);
+    if (h.shop === 'tea') teaStall(b);
+    // A fresh rice-flour kolam at most doorsteps.
+    const zc = (h.z0 + h.z1) / 2;
+    if (Math.abs(zc) < 70 && (h.seed % 3 !== 0 || Math.abs(zc) < 30)) {
+      b.geom('kolam', new THREE.PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2), new THREE.Matrix4().makeTranslation(h.side * 3.0, 0.012, zc));
+    }
+  }
+  streetLife(b);
 
   // Lanes beside the mansion: low compound walls so the gaps read as side alleys.
   for (const zs of [[-18, -16], [16, 18]]) b.span('plaster', 4.9, 0, zs[0], 5.2, 1.6, zs[1], { color: '#e8dcc4' });
@@ -188,4 +211,143 @@ function gopuram(b: Batch, x: number, z: number, width: number, height: number) 
     b.cyl('brass', kx, topY + 2.75, z, 0.3, 0.2, 0.3, { seg: 8 });
   }
   b.box('plaster', x, topY + 2.75, z, 11, 0.5, 2.2, { color: '#ead6b0' });
+}
+
+const m4 = () => new THREE.Matrix4();
+
+/** A thin cylinder between two points. */
+function rod(b: Batch, mat: 'metal' | 'wood' | 'dark', a: THREE.Vector3, c: THREE.Vector3, r: number, color: string, seg = 6) {
+  const g = new THREE.CylinderGeometry(r, r, a.distanceTo(c), seg);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), c.clone().sub(a).normalize()));
+  b.geom(mat, g, m4().makeTranslation((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2), color);
+}
+
+/** A sagging overhead wire, as a chain of short rods. */
+function wire(b: Batch, a: THREE.Vector3, c: THREE.Vector3, sag: number) {
+  const n = 10;
+  let prev = a;
+  for (let i = 1; i <= n; i++) {
+    const t = i / n;
+    const p = a.clone().lerp(c, t);
+    p.y -= Math.sin(t * Math.PI) * sag;
+    rod(b, 'dark', prev, p, 0.008, '#1c1a18', 4);
+    prev = p;
+  }
+}
+
+/** Tea kadai on the thinnai: counter, brass boiler, glass jars, bananas and a sign. */
+function teaStall(b: Batch) {
+  const { x, z0, z1, benchX } = TEA_STALL;
+  const y0 = 0.45; // verandah floor
+  const zc = (z0 + z1) / 2;
+  // Counter: teak front, a tin-topped worktop and glass jars of biscuits and murukku.
+  b.span('wood', x - 0.35, y0, z0, x + 0.35, y0 + 0.95, z1, { color: '#6b4226', collide: true });
+  b.span('carved', x - 0.36, y0 + 0.15, z0 + 0.1, x - 0.35, y0 + 0.8, z1 - 0.1, { color: '#ffffff', uv: 0.8 });
+  b.span('metal', x - 0.4, y0 + 0.95, z0 - 0.05, x + 0.4, y0 + 0.98, z1 + 0.05, { color: '#b9bcb6' });
+  const jarCols = ['#e0b040', '#c9772a', '#f1e2b8', '#8a4a22', '#e8c070'];
+  for (let i = 0; i < 6; i++) {
+    const z = z0 + 0.35 + i * 0.42;
+    b.cyl('glass', x - 0.12, y0 + 1.13, z, 0.11, 0.11, 0.3, { color: '#eef4f0', seg: 14 });
+    b.cyl('food', x - 0.12, y0 + 1.08, z, 0.095, 0.095, 0.18, { color: jarCols[i % jarCols.length], seg: 12 });
+    b.cyl('metal', x - 0.12, y0 + 1.3, z, 0.07, 0.07, 0.04, { color: '#c03a2a', seg: 12 });
+  }
+  // The big brass tea boiler with its chimney and tap, and stacked tumblers.
+  const bz = z1 - 0.45;
+  b.cyl('metal', x + 0.1, y0 + 1.3, bz, 0.22, 0.25, 0.62, { color: '#d6aa52', seg: 22 });
+  b.cyl('metal', x + 0.1, y0 + 1.64, bz, 0.13, 0.22, 0.08, { color: '#d6aa52', seg: 22 });
+  b.cyl('metal', x + 0.1, y0 + 1.85, bz, 0.04, 0.05, 0.36, { color: '#3a3833', seg: 10 });
+  b.box('metal', x - 0.16, y0 + 1.12, bz, 0.12, 0.03, 0.03, { color: '#d6aa52' });
+  for (let i = 0; i < 8; i++) b.cyl('metal', x + 0.1 + (i % 2) * 0.09, y0 + 1.03 + Math.floor(i / 2) * 0.1, z0 + 0.25, 0.035, 0.03, 0.1, { color: '#cfd2cc', seg: 10 });
+  // Hanging bananas and a string of shampoo sachets from the beam.
+  for (const z of [z0 + 0.4, z0 + 1.3]) {
+    b.cyl('dark', x - 0.3, 3.2, z, 0.006, 0.006, 0.9, { color: '#5a4a30', seg: 4 });
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      b.box('food', x - 0.3 + Math.cos(a) * 0.12, 2.55 + Math.floor(i / 5) * 0.12, z + Math.sin(a) * 0.12, 0.05, 0.2, 0.05, { color: i % 4 ? '#d8bf3a' : '#9ab03a', rot: [Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5] });
+    }
+  }
+  for (let i = 0; i < 9; i++) b.box('cloth', x - 0.34, 3.35 - i * 0.1, z1 - 1.6, 0.01, 0.09, 0.06, { color: ['#2a6ab0', '#c03a7a', '#e0b040'][i % 3] });
+  // Bench for customers along the front of the thinnai.
+  b.span('wood', benchX - 0.22, y0 + 0.42, z0 + 0.1, benchX + 0.22, y0 + 0.47, z1 - 0.3, { color: '#5a3520', collide: true });
+  for (const z of [z0 + 0.3, z1 - 0.5]) for (const dx of [-0.17, 0.17]) b.box('wood', benchX + dx, y0 + 0.21, z, 0.05, 0.42, 0.05, { color: '#3a2214' });
+  // Shelves of provisions on the house wall behind.
+  for (let k = 0; k < 3; k++) {
+    b.span('wood', 7.72, 1.5 + k * 0.5, z0, 7.98, 1.54 + k * 0.5, z1, { color: '#5a3520' });
+    for (let i = 0; i < 12; i++) b.box('cloth', 7.85, 1.66 + k * 0.5, z0 + 0.2 + i * 0.28, 0.16, 0.22, 0.16, { color: ['#c03a2a', '#e0b040', '#2f6a5a', '#efe6d2', '#2a6ab0'][(i + k) % 5] });
+  }
+  // A cycle parked against the thinnai.
+  bicycle(b, 4.1, zc + 2.6, 0.08, true);
+}
+
+/** Black roadster bicycle; leaning against something when `lean` is set. */
+export function bicycle(b: Batch, x: number, z: number, yaw: number, lean = false) {
+  const R = 0.34;
+  // Leaning on a wall, or tipped slightly onto its side stand.
+  const tilt = lean ? 0.18 : -0.1;
+  const base = m4().compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, tilt, 'YXZ')), new THREE.Vector3(1, 1, 1));
+  const P = (px: number, py: number, pz: number) => new THREE.Vector3(px, py, pz).applyMatrix4(base);
+  const wheelZ = [-0.55, 0.55];
+  for (const wz of wheelZ) {
+    const g = new THREE.TorusGeometry(R, 0.018, 6, 28).rotateY(Math.PI / 2);
+    b.geom('dark', g, base.clone().multiply(m4().makeTranslation(0, R, wz)), '#151515');
+    const rim = new THREE.TorusGeometry(R - 0.03, 0.006, 4, 28).rotateY(Math.PI / 2);
+    b.geom('metal', rim, base.clone().multiply(m4().makeTranslation(0, R, wz)), '#c8c8c0');
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI;
+      rod(b, 'metal', P(0, R + Math.sin(a) * (R - 0.03), wz + Math.cos(a) * (R - 0.03)), P(0, R - Math.sin(a) * (R - 0.03), wz - Math.cos(a) * (R - 0.03)), 0.002, '#c8c8c0', 3);
+    }
+  }
+  const black = '#1e1d1b';
+  const bb = P(0, 0.3, 0), seat = P(0, 0.85, -0.18), head = P(0, 0.88, 0.42);
+  rod(b, 'metal', bb, seat, 0.017, black);
+  rod(b, 'metal', bb, head, 0.017, black);
+  rod(b, 'metal', seat, head, 0.016, black);
+  rod(b, 'metal', bb, P(0, R, -0.55), 0.012, black);
+  rod(b, 'metal', seat, P(0, R, -0.55), 0.012, black);
+  rod(b, 'metal', head, P(0, R, 0.55), 0.014, black);
+  rod(b, 'metal', head, P(0, 1.02, 0.38), 0.014, black);
+  rod(b, 'metal', P(-0.26, 1.04, 0.32), P(0.26, 1.04, 0.32), 0.012, '#c8c8c0');
+  rod(b, 'metal', seat, P(0, 0.92, -0.2), 0.012, black);
+  b.geom('cloth', new THREE.SphereGeometry(0.1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.8, 0.35, 1.3), base.clone().multiply(m4().makeTranslation(0, 0.92, -0.2)), '#3a2414');
+  // Rear carrier and chain guard
+  b.geom('metal', new THREE.BoxGeometry(0.16, 0.012, 0.36), base.clone().multiply(m4().makeTranslation(0, 0.72, -0.45)), black);
+  b.geom('metal', new THREE.BoxGeometry(0.02, 0.08, 0.6), base.clone().multiply(m4().makeTranslation(0.06, 0.32, -0.25)), black);
+}
+
+/** Electric poles and wires, kolams, water pots and parked cycles along the street. */
+function streetLife(b: Batch) {
+  // Concrete poles on the left, with a crossarm, insulators and a street lamp.
+  const poles = [-62, -34, -10.5, 18, 46];
+  const tops: THREE.Vector3[] = [];
+  for (const z of poles) {
+    const x = -3.75;
+    b.box('stone', x, 4.1, z, 0.2, 8.2, 0.16, { color: '#a7a39a', collide: true });
+    b.box('stone', x, 7.6, z, 1.6, 0.1, 0.1, { color: '#8a877f' });
+    for (const dx of [-0.7, -0.25, 0.25, 0.7]) b.cyl('glass', x + dx, 7.72, z, 0.025, 0.04, 0.12, { color: '#e8efe8', seg: 8 });
+    tops.push(new THREE.Vector3(x, 7.78, z));
+    // Lamp arm reaching over the street with a tube-light fitting
+    rod(b, 'metal', new THREE.Vector3(x, 6.4, z), new THREE.Vector3(x + 1.5, 6.9, z), 0.025, '#5a5a55');
+    b.box('metal', x + 1.6, 6.86, z, 0.5, 0.06, 0.12, { color: '#d8d8d0' });
+    b.box('glow', x + 1.6, 6.82, z, 0.44, 0.025, 0.05, { color: '#fff4dc' });
+    // A painted ward-number band and a few posters
+    b.box('stone', x, 1.9, z, 0.205, 0.18, 0.165, { color: '#e0b040' });
+    b.box('cloth', x + 0.105, 2.6, z, 0.005, 0.5, 0.36, { color: ['#c03a2a', '#2f5a8a', '#2f6a3a'][Math.abs(z) % 3] });
+  }
+  for (let i = 0; i < tops.length - 1; i++)
+    for (const dx of [-0.7, -0.25, 0.25, 0.7]) wire(b, tops[i].clone().add(new THREE.Vector3(dx, 0, 0)), tops[i + 1].clone().add(new THREE.Vector3(dx, 0, 0)), 0.55);
+  // Service drops from the poles to the houses on both sides.
+  for (const t of tops) {
+    wire(b, t.clone().add(new THREE.Vector3(-0.7, 0, 0)), new THREE.Vector3(-8.2, 5.2, t.z + 3), 0.3);
+    wire(b, t.clone().add(new THREE.Vector3(0.7, 0, 0)), new THREE.Vector3(Math.abs(t.z) < 18 ? 8.2 : 5.1, 5.2, t.z - 2), 0.6);
+  }
+  // Water pots (kudam) and potted tulsi by a few doorsteps, and a parked cycle.
+  for (const [x, z] of [[-4.45, 9.3], [-4.45, -21.6], [4.45, 39.7], [4.4, -26.2]]) {
+    b.cyl('metal', x, 0.16, z, 0.1, 0.12, 0.32, { color: x < 0 ? '#c27546' : '#d6aa52', seg: 16 });
+    b.cyl('metal', x, 0.36, z, 0.06, 0.09, 0.08, { color: x < 0 ? '#c27546' : '#d6aa52', seg: 16 });
+    b.cyl('plaster', x, 0.2, z + 0.45, 0.14, 0.11, 0.4, { color: '#b4572e', seg: 14 });
+    for (let i = 0; i < 6; i++) b.geom('foliage', new THREE.IcosahedronGeometry(0.09, 0), m4().makeTranslation(x + Math.cos(i) * 0.06, 0.48 + (i % 3) * 0.08, z + 0.45 + Math.sin(i) * 0.06), '#3f6a2a');
+  }
+  bicycle(b, -3.6, -14.5, 0.0);
+  b.box('metal', -3.52, 0.17, -14.62, 0.012, 0.34, 0.012, { color: '#1e1d1b', rot: [0, 0, 0.35] });
+  b.collider(-3.75, -15.1, -3.45, -13.9);
 }

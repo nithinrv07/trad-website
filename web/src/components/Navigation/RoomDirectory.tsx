@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCatalog } from '../../store/catalog';
 import { useUI } from '../../store/ui';
-import { COURTYARD, CORRIDOR, COURTYARD_TELEPORT, DINING, DINING_TELEPORT, FEATURED_TELEPORT, HALL, HALL_TELEPORT, MANSION, ROOM_FAR, ROOM_NEAR, ROOMS, SPAWN, roomTeleport } from '../../scenes/shared/layout';
+import { ROOM_KIND, COURTYARD, CORRIDOR, COURTYARD_TELEPORT, DINING, DINING_TELEPORT, FEATURED_TELEPORT, HALL, HALL_TELEPORT, MANSION, ROOM_FAR, ROOM_NEAR, ROOMS, SPAWN, roomTeleport } from '../../scenes/shared/layout';
 import { Icon } from '../UI/Icon';
 
 /** Floor plan of the mansion; choosing a room walks the visitor straight to its door. */
@@ -85,7 +85,10 @@ export function RoomDirectory() {
                         <span className="h-4 w-4 shrink-0 rounded-[2px] ring-1 ring-black/10" style={{ background: r.category.wall }} />
                         <span className="min-w-0">
                           <span className="block truncate font-display text-[18px] font-semibold group-hover:text-maroon">{r.category.name}</span>
-                          <span className="block font-tamil text-[12px] text-muted">{r.category.tamil}</span>
+                          <span className="block text-[12px] text-muted">
+                            <span className="font-label uppercase tracking-[0.14em] text-[10.5px] text-maroon/80">{ROOM_KIND[r.category.slug].name}</span>
+                            <span className="ml-2 font-tamil">{r.category.tamil}</span>
+                          </span>
                         </span>
                       </button>
                       <Link to={`/gallery/${r.category.slug}`} onClick={close} className="shrink-0 text-[12px] text-maroon hover:underline">2D view</Link>

@@ -3,13 +3,12 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { getMaterials } from '../shared/materials';
 import { canvasTexture, textPlate } from '../shared/textures';
-import { CORRIDOR, DINING, FLOOR, HALL, ROOM_CEILING, ROOM_DOOR_H, ROOM_FAR, ROOM_NEAR, ROOMS, WALL_T } from '../shared/layout';
+import { CORRIDOR, DINING, FLOOR, HALL, ROOM_CEILING, ROOM_DOOR_H, ROOM_FAR, ROOM_KIND, ROOM_NEAR, ROOMS, WALL_T } from '../shared/layout';
 import { removeColliders, setColliders } from '../../systems/CollisionDetection/collision';
 import { player } from '../../systems/PlayerMovement/player';
 import { buildInterior } from './buildInterior';
 
 const DISPLAY = '600 76px "Cormorant Garamond"';
-const TAMIL = '500 54px "Noto Serif Tamil"';
 
 function Plate({ tex, size, position, rotationY }: { tex: THREE.Texture; size: [number, number]; position: [number, number, number]; rotationY: number }) {
   return (
@@ -107,8 +106,9 @@ export function ChettinadInterior({ shadows, quality }: { shadows: boolean; qual
       ROOMS.map((r) => ({
         r,
         tex: textPlate(`plaque-${r.category.slug}`, 1024, 256, [
-          { text: r.category.name, font: DISPLAY, y: 92 },
-          { text: r.category.tamil, font: TAMIL, y: 178, color: '#5a1a1a' },
+          { text: `${ROOM_KIND[r.category.slug].name.toUpperCase()}  ·  ${ROOM_KIND[r.category.slug].tamil}`, font: '600 28px "Jost", "Noto Serif Tamil"', y: 46, color: '#5a1a1a' },
+          { text: r.category.name, font: '600 64px "Cormorant Garamond"', y: 128 },
+          { text: r.category.tamil, font: '500 46px "Noto Serif Tamil"', y: 200, color: '#5a1a1a' },
         ]),
       })),
     [],

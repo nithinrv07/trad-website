@@ -9,18 +9,18 @@ import { chandelier } from '../shared/props';
 import { rng } from '../shared/textures';
 import { CORRIDOR, DINING, FLOOR, ROOM_NEAR, WALL_T } from '../shared/layout';
 
-const BRASS = '#d6aa52';
-const COPPER = '#c27546';
-const TIN = '#cfd2cc';
-const TEAK = '#5e3820';
-const DARK_TEAK = '#3e2414';
+export const BRASS = '#d6aa52';
+export const COPPER = '#c27546';
+export const TIN = '#cfd2cc';
+export const TEAK = '#5e3820';
+export const DARK_TEAK = '#3e2414';
 const WALL = '#ead3a2';
 const DADO = '#8a3a26';
 
-const V = (x: number, y: number) => new THREE.Vector2(x, y);
-const T = (x: number, y: number, z: number) => new THREE.Matrix4().makeTranslation(x, y, z);
+export const V = (x: number, y: number) => new THREE.Vector2(x, y);
+export const T = (x: number, y: number, z: number) => new THREE.Matrix4().makeTranslation(x, y, z);
 
-function uvBox(w: number, h: number, d: number, s: number) {
+export function uvBox(w: number, h: number, d: number, s: number) {
   const g = new THREE.BoxGeometry(w, h, d);
   const uv = g.attributes.uv as THREE.BufferAttribute;
   const dims: [number, number][] = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
@@ -33,7 +33,7 @@ function uvBox(w: number, h: number, d: number, s: number) {
 }
 
 /** A local frame (position + yaw) so furniture and place settings can be authored once. */
-class Rig {
+export class Rig {
   readonly m: THREE.Matrix4;
   constructor(private b: Batch, x: number, y: number, z: number, yaw = 0) {
     this.m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)), new THREE.Vector3(1, 1, 1));
@@ -55,7 +55,7 @@ class Rig {
 }
 
 // ── Vessels (lathe profiles, metres) ─────────────────────────────────────────
-const P = {
+export const P = {
   katori: [V(0, 0), V(0.028, 0), V(0.036, 0.006), V(0.043, 0.026), V(0.045, 0.034), V(0.041, 0.034), V(0.037, 0.01), V(0, 0.006)],
   tumbler: [V(0, 0), V(0.029, 0), V(0.031, 0.004), V(0.035, 0.105), V(0.032, 0.105), V(0.028, 0.008), V(0, 0.008)],
   davara: [V(0, 0), V(0.05, 0), V(0.052, 0.035), V(0.058, 0.042), V(0.054, 0.044), V(0.047, 0.006), V(0, 0.006)],
@@ -70,18 +70,18 @@ const P = {
   lamp: [V(0, 0), V(0.09, 0), V(0.09, 0.02), V(0.04, 0.05), V(0.018, 0.08), V(0.016, 0.34), V(0.03, 0.36), V(0.018, 0.38), V(0.09, 0.4), V(0.1, 0.42), V(0.02, 0.43), V(0.03, 0.47), V(0.01, 0.53), V(0, 0.56)],
   leg: [V(0, 0), V(0.035, 0), V(0.04, 0.05), V(0.03, 0.12), V(0.045, 0.2), V(0.03, 0.3), V(0.028, 0.5), V(0.04, 0.6), V(0.045, 0.66), V(0.045, 0.7), V(0, 0.7)],
 };
-const lathe = (pts: THREE.Vector2[], seg = 22) => new THREE.LatheGeometry(pts, seg);
+export const lathe = (pts: THREE.Vector2[], seg = 22) => new THREE.LatheGeometry(pts, seg);
 
-function vessel(r: Rig, profile: THREE.Vector2[], x: number, y: number, z: number, color = BRASS, scale = 1) {
+export function vessel(r: Rig, profile: THREE.Vector2[], x: number, y: number, z: number, color = BRASS, scale = 1) {
   r.geom('metal', lathe(profile), new THREE.Matrix4().makeScale(scale, scale, scale).premultiply(T(x, y, z)), color);
 }
-function liquid(r: Rig, x: number, y: number, z: number, radius: number, color: string) {
+export function liquid(r: Rig, x: number, y: number, z: number, radius: number, color: string) {
   r.geom('sauce', new THREE.CircleGeometry(radius, 20).rotateX(-Math.PI / 2), T(x, y, z), color);
 }
-function mound(r: Rig, x: number, y: number, z: number, radius: number, height: number, color: string, mat: MatKey = 'food') {
+export function mound(r: Rig, x: number, y: number, z: number, radius: number, height: number, color: string, mat: MatKey = 'food') {
   r.geom(mat, new THREE.SphereGeometry(radius, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, height / radius, 1), T(x, y, z), color);
 }
-function specks(r: Rig, x: number, y: number, z: number, radius: number, height: number, n: number, colors: string[], seed: number) {
+export function specks(r: Rig, x: number, y: number, z: number, radius: number, height: number, n: number, colors: string[], seed: number) {
   const rand = rng(seed);
   for (let i = 0; i < n; i++) {
     const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * radius * 0.85;
@@ -89,7 +89,7 @@ function specks(r: Rig, x: number, y: number, z: number, radius: number, height:
     r.box('food', x + Math.cos(a) * d, y + h, z + Math.sin(a) * d, 0.007, 0.004, 0.005, { color: colors[i % colors.length], ry: rand() * 3 });
   }
 }
-function blobs(r: Rig, x: number, y: number, z: number, spread: number, n: number, size: number, color: string, seed: number) {
+export function blobs(r: Rig, x: number, y: number, z: number, spread: number, n: number, size: number, color: string, seed: number) {
   const rand = rng(seed);
   for (let i = 0; i < n; i++) {
     const a = rand() * Math.PI * 2, d = rand() * spread;
@@ -180,7 +180,7 @@ function placeSetting(b: Batch, x: number, y: number, z: number, yaw: number, ki
 
 // ── Furniture ────────────────────────────────────────────────────────────────
 /** Teak dining chair with a carved back and cane seat; faces local +z. */
-function diningChair(b: Batch, x: number, z: number, yaw: number) {
+export function diningChair(b: Batch, x: number, z: number, yaw: number) {
   const r = new Rig(b, x, FLOOR, z, yaw);
   for (const sx of [-0.21, 0.21]) {
     r.box('wood', sx, 0.22, 0.19, 0.045, 0.44, 0.045, { color: DARK_TEAK });
@@ -196,7 +196,7 @@ function diningChair(b: Batch, x: number, z: number, yaw: number) {
 }
 
 /** Planter's easy chair (saaivu narkali): reclined cane seat and long arms; faces local +z. */
-function easyChair(b: Batch, x: number, z: number, yaw: number) {
+export function easyChair(b: Batch, x: number, z: number, yaw: number) {
   const r = new Rig(b, x, FLOOR, z, yaw);
   const seatA = -Math.atan2(0.1, 0.55), backA = Math.atan2(0.68, 0.5);
   const seatL = Math.hypot(0.1, 0.55), backL = Math.hypot(0.5, 0.68);
@@ -216,7 +216,7 @@ function easyChair(b: Batch, x: number, z: number, yaw: number) {
 }
 
 /** Small round teapoy with a davara-tumbler of filter coffee. */
-function teapoy(b: Batch, x: number, z: number) {
+export function teapoy(b: Batch, x: number, z: number) {
   const r = new Rig(b, x, FLOOR, z);
   r.geom('wood', new THREE.CylinderGeometry(0.26, 0.26, 0.035, 24), T(0, 0.52, 0), TEAK);
   r.geom('wood', lathe(P.leg.map((p) => V(p.x * 1.3, p.y * 0.72))), null, DARK_TEAK);
@@ -228,7 +228,7 @@ function teapoy(b: Batch, x: number, z: number) {
 }
 
 /** Teak almirah with carved double doors, cornice and brass fittings; back against local −z. */
-function almirah(b: Batch, x: number, z: number, yaw: number) {
+export function almirah(b: Batch, x: number, z: number, yaw: number) {
   const r = new Rig(b, x, FLOOR, z, yaw);
   const W = 1.4, H = 2.3, D = 0.6;
   r.box('wood', 0, 0.06, 0, W + 0.08, 0.12, D + 0.06, { color: DARK_TEAK });
@@ -247,7 +247,7 @@ function almirah(b: Batch, x: number, z: number, yaw: number) {
 }
 
 /** Chettinad petti: a teak chest bound with brass straps and corner plates; back to local −z. */
-function chest(b: Batch, x: number, z: number, yaw: number, length = 1.2) {
+export function chest(b: Batch, x: number, z: number, yaw: number, length = 1.2) {
   const r = new Rig(b, x, FLOOR, z, yaw);
   const L = length, H = 0.62, D = 0.56;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) r.geom('wood', new THREE.SphereGeometry(0.05, 10, 8).scale(1, 0.8, 1), T(sx * (L / 2 - 0.06), 0.04, sz * (D / 2 - 0.06)), DARK_TEAK);
@@ -300,7 +300,7 @@ function vesselRack(b: Batch, x: number, z: number, yaw: number) {
   r.collide(-W / 2 - 0.05, -D / 2, W / 2 + 0.05, D / 2);
 }
 
-function sideboard(b: Batch, x: number, z: number, yaw: number) {
+export function sideboard(b: Batch, x: number, z: number, yaw: number) {
   const r = new Rig(b, x, FLOOR, z, yaw);
   const L = 1.9, H = 0.86, D = 0.5;
   r.box('wood', 0, H / 2, 0, L, H, D, { color: TEAK });
@@ -317,7 +317,7 @@ function sideboard(b: Batch, x: number, z: number, yaw: number) {
 }
 
 /** Small brass kuthu vilakku for the table, with five wick flames. */
-function tableLamp(b: Batch, x: number, y: number, z: number) {
+export function tableLamp(b: Batch, x: number, y: number, z: number) {
   const r = new Rig(b, x, y, z);
   r.geom('metal', lathe(P.lamp, 24), null, BRASS);
   for (let k = 0; k < 5; k++) {

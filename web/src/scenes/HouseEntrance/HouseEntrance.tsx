@@ -103,6 +103,13 @@ function buildFacade() {
   b.span('carved', fx - 0.32, dh, -DOOR.halfWidth - 0.34, fx - 0.14, dh + 0.42, DOOR.halfWidth + 0.34, { color: '#ffffff', uv: 1 });
   b.span('wood', fx - 0.36, dh + 0.42, -DOOR.halfWidth - 0.5, fx - 0.14, dh + 0.52, DOOR.halfWidth + 0.5, { color: '#3a2214' });
   b.span('stone', fx - 0.3, FLOOR, -DOOR.halfWidth - 0.34, fx + 0.15, FLOOR + 0.12, DOOR.halfWidth + 0.34, { color: '#9a8f80' });
+  // Teak lining on the inside of the opening, so the doorway is finished from the hall too.
+  for (const s of [-1, 1]) {
+    b.span('wood', fx - 0.15, FLOOR, s * DOOR.halfWidth, fx + 0.15, dh, s * (DOOR.halfWidth + 0.04), { color: '#4a2a1a' });
+    b.span('carved', fx + 0.15, FLOOR, s * (DOOR.halfWidth + 0.04), fx + 0.2, dh + 0.18, s * (DOOR.halfWidth + 0.3), { color: '#ffffff', uv: 1 });
+  }
+  b.span('wood', fx - 0.15, dh - 0.04, -DOOR.halfWidth, fx + 0.15, dh, DOOR.halfWidth, { color: '#4a2a1a' });
+  b.span('carved', fx + 0.15, dh, -DOOR.halfWidth - 0.3, fx + 0.2, dh + 0.3, DOOR.halfWidth + 0.3, { color: '#ffffff', uv: 1 });
 
   // Side colliders so the verandah ends at the lanes.
   b.collider(MANSION.verandahX, z0 - 0.4, fx, z0 - 0.1);
@@ -329,32 +336,42 @@ function Door() {
       gl.shadowMap.needsUpdate = true;
     }
     const k = 1 - Math.pow(1 - t.current, 3);
-    const angle = k * THREE.MathUtils.degToRad(100);
+    const angle = k * THREE.MathUtils.degToRad(91);
     if (left.current) left.current.rotation.y = angle;
     if (right.current) right.current.rotation.y = -angle;
   });
 
-  const leaf = (map: THREE.Texture) => (
-    <mesh position={[0, DOOR.height / 2, 0]} castShadow receiveShadow>
-      <boxGeometry args={[0.1, DOOR.height, DOOR.halfWidth]} />
-      <meshStandardMaterial map={map} roughness={0.55} />
-    </mesh>
+  // Each leaf carries its own brass ring pull (both faces) near the meeting edge, so the
+  // rings travel with the doors instead of hanging in the doorway.
+  const leaf = (map: THREE.Texture, edge: 1 | -1) => (
+    <group position={[0, 0, (edge * DOOR.halfWidth) / 2]}>
+      <mesh position={[0, DOOR.height / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.1, DOOR.height, DOOR.halfWidth]} />
+        <meshStandardMaterial map={map} roughness={0.55} />
+      </mesh>
+      {[-1, 1].map((face) => (
+        <group key={face} position={[face * 0.062, 1.45, edge * (DOOR.halfWidth / 2 - 0.16)]}>
+          <mesh>
+            <sphereGeometry args={[0.028, 12, 10]} />
+            <meshStandardMaterial color="#c99a40" metalness={0.9} roughness={0.3} />
+          </mesh>
+          <mesh position={[face * 0.012, -0.085, 0]} rotation={[0, Math.PI / 2, 0]}>
+            <torusGeometry args={[0.07, 0.011, 8, 22]} />
+            <meshStandardMaterial color="#d1a548" metalness={0.9} roughness={0.3} />
+          </mesh>
+        </group>
+      ))}
+    </group>
   );
+  // Hinges sit on the inner face of the wall, so open leaves fold back against it.
   return (
-    <group position={[DOOR.x, FLOOR, 0]}>
+    <group position={[DOOR.x + 0.09, FLOOR, 0]}>
       <group ref={left} position={[0, 0, -DOOR.halfWidth]}>
-        <group position={[0, 0, DOOR.halfWidth / 2]}>{leaf(tex)}</group>
+        {leaf(tex, 1)}
       </group>
       <group ref={right} position={[0, 0, DOOR.halfWidth]}>
-        <group position={[0, 0, -DOOR.halfWidth / 2]}>{leaf(mirrored)}</group>
+        {leaf(mirrored, -1)}
       </group>
-      {/* Brass ring handles */}
-      {[-0.12, 0.12].map((z) => (
-        <mesh key={z} position={[-0.08, 1.45, z]} rotation={[0, Math.PI / 2, 0]}>
-          <torusGeometry args={[0.07, 0.012, 8, 20]} />
-          <meshStandardMaterial color="#d1a548" metalness={0.9} roughness={0.3} />
-        </mesh>
-      ))}
     </group>
   );
 }

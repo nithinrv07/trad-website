@@ -31,6 +31,18 @@ export const ROOM_DOOR_H = 2.9;
 /** Virundhu koodam: the dining hall behind the featured wall, through a central doorway. */
 export const DINING = { x0: 40.5, x1: 51, halfZ: 6.5, ceiling: FLOOR + 4.4, doorHalf: 1.1 };
 
+/** What each exhibition room is in the house; the photographs hang on its walls. */
+export const ROOM_KIND: Record<Category['slug'], { name: string; tamil: string }> = {
+  heritage: { name: 'Pooja Room', tamil: 'பூஜை அறை' },
+  nature: { name: 'Bedroom', tamil: 'படுக்கை அறை' },
+  architecture: { name: 'Accounts Room', tamil: 'கணக்கு அறை' },
+  people: { name: 'Reception Room', tamil: 'வரவேற்பு அறை' },
+  'black-white': { name: 'Music Room', tamil: 'இசை அறை' },
+  wildlife: { name: "Children's Room", tamil: 'குழந்தைகள் அறை' },
+  travel: { name: 'Guest Room', tamil: 'விருந்தினர் அறை' },
+  festivals: { name: 'Kitchen', tamil: 'சமையல் அறை' },
+};
+
 export interface Room {
   category: Category;
   side: -1 | 1; // −1 north (left when walking in), +1 south
@@ -111,10 +123,10 @@ export function zoneAt(x: number, z: number): Zone {
   return 'corridor';
 }
 
-export function zoneLabel(zone: Zone): { title: string; tamil?: string } {
+export function zoneLabel(zone: Zone): { title: string; tamil?: string; room?: string } {
   if (zone.startsWith('room:')) {
     const c = CATEGORIES.find((k) => `room:${k.slug}` === zone);
-    return { title: c?.name ?? 'Gallery', tamil: c?.tamil };
+    return { title: c?.name ?? 'Gallery', tamil: c?.tamil, room: c ? ROOM_KIND[c.slug].name : undefined };
   }
   const map: Record<string, { title: string; tamil?: string }> = {
     street: { title: 'Karaikudi Street', tamil: 'காரைக்குடி வீதி' },

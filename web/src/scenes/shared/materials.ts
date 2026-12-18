@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { MatKey } from './batch';
-import { caneTex, carvingTex, ceilingTex, earthTex, frondTex, normalFrom, plasterTex, roofTex, servingLeafTex, stoneTex, tileTex, woodTex } from './textures';
+import { caneTex, carvingTex, clothTex, kolamTex, ceilingTex, earthTex, frondTex, normalFrom, plasterTex, roofTex, servingLeafTex, stoneTex, tileTex, woodTex } from './textures';
 
 let materials: Record<MatKey, THREE.Material> | null = null;
 
@@ -34,6 +34,10 @@ export function getMaterials(): Record<MatKey, THREE.Material> {
     sauce: std({ roughness: 0.12, metalness: 0.02 }),
     leaf: std({ map: servingLeafTex(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.32 }),
     cane: withRelief(caneTex(), 'cane', 3, 0.9, { roughness: 0.7 }),
+    // Woven cotton for bedding, rugs, cushions and curtains; tinted per surface.
+    cloth: withRelief(clothTex(), 'cloth', 1.5, 0.35, { roughness: 0.96 }),
+    // Rice-flour kolam drawn on floors and thresholds.
+    kolam: new THREE.MeshStandardMaterial({ map: kolamTex(4), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, roughness: 1 }),
   };
   return materials;
 }

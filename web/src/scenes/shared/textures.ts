@@ -636,3 +636,20 @@ export function normalFrom(src: THREE.CanvasTexture, key: string, strength = 2, 
   cache.set(`n:${key}`, t);
   return t;
 }
+
+/** Plain-woven cotton, near-white so vertex colours dye it. */
+export const clothTex = () =>
+  canvasTexture('cloth', 128, 128, (ctx, w, h) => {
+    ctx.fillStyle = '#f2f0ea';
+    ctx.fillRect(0, 0, w, h);
+    const r = rng(611);
+    for (let y = 0; y < h; y += 2) {
+      ctx.fillStyle = `rgba(90,80,60,${0.05 + r() * 0.06})`;
+      ctx.fillRect(0, y, w, 1);
+    }
+    for (let x = 0; x < w; x += 2) {
+      ctx.fillStyle = `rgba(90,80,60,${0.04 + r() * 0.05})`;
+      ctx.fillRect(x, 0, 1, h);
+    }
+    speckle(ctx, w, h, 160, ['#d8d2c4', '#ffffff'], 1.2, 0.5, 612);
+  });

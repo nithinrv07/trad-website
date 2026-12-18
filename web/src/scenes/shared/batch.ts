@@ -10,7 +10,7 @@ import type { AABB } from '../../systems/CollisionDetection/collision';
 export type MatKey =
   | 'plaster' | 'wood' | 'carved' | 'roof' | 'stone' | 'earth' | 'ceiling' | 'dark'
   | 'brass' | 'glow' | 'foliage' | 'frond' | 'tile0' | 'tile1' | 'tile2' | 'tile3' | 'glass'
-  | 'metal' | 'food' | 'sauce' | 'leaf' | 'cane';
+  | 'metal' | 'food' | 'sauce' | 'leaf' | 'cane' | 'cloth' | 'kolam';
 
 interface BoxOpts {
   color?: THREE.ColorRepresentation;
@@ -100,7 +100,7 @@ export class Batch {
       if (!merged) continue;
       merged.computeBoundingSphere();
       const mesh = new THREE.Mesh(merged, materials[mat]);
-      const transparent = mat === 'frond' || mat === 'glass' || mat === 'glow' || mat === 'leaf';
+      const transparent = mat === 'frond' || mat === 'glass' || mat === 'glow' || mat === 'leaf' || mat === 'kolam';
       mesh.castShadow = shadows && !transparent && mat !== 'earth';
       mesh.receiveShadow = shadows && mat !== 'glow';
       mesh.matrixAutoUpdate = false;

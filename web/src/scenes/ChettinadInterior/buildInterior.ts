@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Batch, type MatKey } from '../shared/batch';
 import { chandelier, pothigai, turnedPillar } from '../shared/props';
+import { furnishRoom, ROOM_FLOOR } from '../PhotographyRooms/furnishRooms';
 import {
   CORRIDOR, COURT_FLOOR, COURTYARD, DINING, FLOOR, HALL, MANSION, ROOM_CEILING, ROOM_DOOR_H, ROOM_DOOR_HALF, ROOM_FAR, ROOM_NEAR, ROOMS, WALL_T,
 } from '../shared/layout';
@@ -41,7 +42,10 @@ export function buildInterior() {
     b.span('stone', cx0, COURT_FLOOR, s * ch - 0.25 * s, cx1, FLOOR + 0.02, s * ch, { color: '#9d9384' });
     b.span('stone', s < 0 ? cx0 : cx1 - 0.25, COURT_FLOOR, -ch, s < 0 ? cx0 + 0.25 : cx1, FLOOR + 0.02, ch, { color: '#9d9384' });
   }
-  for (const r of ROOMS) b.span(`tile${r.tile}` as MatKey, r.x0, 0, r.side * ROOM_NEAR, r.x1, FLOOR, r.side * ROOM_FAR, { uv: 0.6 });
+  for (const r of ROOMS) {
+    const fl = ROOM_FLOOR[r.category.slug];
+    b.span(fl?.mat ?? (`tile${r.tile}` as MatKey), r.x0, 0, r.side * ROOM_NEAR, r.x1, FLOOR, r.side * ROOM_FAR, { uv: fl ? 1.2 : 0.6, color: fl?.color });
+  }
 
   // ── Walls ──
   // Corridor ↔ rooms: two half-thickness layers so each side gets its own colour.
@@ -70,10 +74,8 @@ export function buildInterior() {
       // Ceiling with beams and a chandelier
       b.span('ceiling', r.x0, ROOM_CEILING, s * ROOM_NEAR, r.x1, ROOM_CEILING + 0.25, s * ROOM_FAR, { color: '#e8d8c0', uv: 2 });
       for (let x = r.x0 + 1.1; x < r.x1 - 0.5; x += 1.4) b.span('wood', x - 0.09, ROOM_CEILING - 0.18, s * ROOM_NEAR, x + 0.09, ROOM_CEILING, s * ROOM_FAR, { color: '#4a2c1a' });
-      chandelier(b, r.cx, ROOM_CEILING - 1.05, r.cz, ROOM_CEILING - 0.18);
-      // Teak viewing bench
-      b.box('wood', r.cx, FLOOR + 0.44, r.cz, 1.9, 0.07, 0.52, { color: '#6b4226', collide: true });
-      for (const lx of [-0.82, 0.82]) for (const lz of [-0.2, 0.2]) b.box('wood', r.cx + lx, FLOOR + 0.2, r.cz + lz, 0.07, 0.4, 0.07, { color: '#3a2214' });
+      // Each room is furnished for its purpose in the house (bedroom, kitchen, …).
+      furnishRoom(b, r);
       // Clerestory window above the far wall's pictures
       b.span('dark', r.cx - 0.7, ROOM_CEILING - 1.05, zi - s * 0.03, r.cx + 0.7, ROOM_CEILING - 0.55, zi - s * 0.01, { color: '#2a1a10' });
       b.span('glow', r.cx - 0.62, ROOM_CEILING - 1.0, zi - s * 0.035, r.cx + 0.62, ROOM_CEILING - 0.6, zi - s * 0.03, { color: '#fff0cf' });

@@ -51,6 +51,7 @@ export function ExperienceHud() {
         <p className="font-display text-[20px] font-semibold leading-none tracking-[0.3em] text-gold-2">KARAIKUDI</p>
         <AnimatePresence mode="wait">
           <motion.p key={zone} {...fade} className="mt-1.5 text-[12.5px] text-ivory/90">
+            {label.room && <span className="mb-0.5 block font-label text-[10px] uppercase tracking-[0.22em] text-gold-2/90">{label.room}</span>}
             {label.title}
             {label.tamil && <span className="ml-2 font-tamil text-[12px] text-gold-2">{label.tamil}</span>}
           </motion.p>
@@ -59,7 +60,7 @@ export function ExperienceHud() {
 
       <AnimatePresence>
         {showHint && !atEntrance && (
-          <motion.div {...fade} className="teak-glass absolute bottom-8 left-1/2 -translate-x-1/2 rounded-full px-5 py-2.5 text-center text-[13px] text-ivory/90">
+          <motion.div {...fade} className={`teak-glass absolute left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full px-5 py-2.5 text-center text-[13px] text-ivory/90 ${touch ? 'bottom-[calc(env(safe-area-inset-bottom)+176px)]' : 'bottom-8'}`}>
             {touch ? 'Use the joystick to walk · drag to look around' : (
               <>Use <kbd className="font-label text-gold-2">W A S D</kbd> to explore · drag to look · <kbd className="font-label text-gold-2">Shift</kbd> to stroll faster</>
             )}
