@@ -197,22 +197,37 @@ export function diningChair(b: Batch, x: number, z: number, yaw: number) {
 
 /** Planter's easy chair (saaivu narkali): reclined cane seat and long arms; faces local +z. */
 export function easyChair(b: Batch, x: number, z: number, yaw: number) {
+  // Planter's chair, faces local +z. Every member meets another: front legs carry the
+  // arms, back legs rise to the reclined back frame, and the cane is held by the rails.
   const r = new Rig(b, x, FLOOR, z, yaw);
-  const seatA = -Math.atan2(0.1, 0.55), backA = Math.atan2(0.68, 0.5);
-  const seatL = Math.hypot(0.1, 0.55), backL = Math.hypot(0.5, 0.68);
-  r.box('cane', 0, 0.35, 0.1, 0.5, 0.015, seatL, { rx: seatA, uv: 0.12 });
-  r.box('cane', 0, 0.64, -0.42, 0.5, 0.015, backL, { rx: backA, uv: 0.12 });
-  for (const sx of [-0.28, 0.28]) {
-    r.box('wood', sx, 0.35, 0.1, 0.05, 0.06, seatL + 0.04, { rx: seatA, color: TEAK });
-    r.box('wood', sx, 0.64, -0.42, 0.05, 0.06, backL, { rx: backA, color: TEAK });
-    r.box('wood', sx, 0.2, 0.36, 0.05, 0.4, 0.05, { color: DARK_TEAK });
-    r.box('wood', sx, 0.24, -0.62, 0.05, 0.48, 0.05, { color: DARK_TEAK });
-    r.box('wood', sx * 1.18, 0.62, 0.12, 0.09, 0.035, 1.0, { color: TEAK }); // long arm
-    r.box('wood', sx * 1.18, 0.5, 0.34, 0.04, 0.22, 0.04, { color: DARK_TEAK });
+  /** A straight member from (ya, za) to (yc, zc) in the chair's side plane at x. */
+  const beam = (mat: MatKey, bx: number, ya: number, za: number, yc: number, zc: number, w: number, t: number, color?: string, uv?: number) => {
+    const dy = yc - ya, dz = zc - za;
+    r.box(mat, bx, (ya + yc) / 2, (za + zc) / 2, w, t, Math.hypot(dy, dz), { rx: Math.atan2(-dy, dz), color, uv });
+  };
+  const XS = 0.28; // side frames
+  const seatF = [0.43, 0.34] as const, seatB = [0.31, -0.3] as const; // [y, z]
+  const backTop = [1.0, -0.74] as const;
+  const onBack = (y: number) => seatB[1] + ((y - seatB[0]) / (backTop[0] - seatB[0])) * (backTop[1] - seatB[1]);
+  const legBZ = onBack(0.72); // back legs meet the back frame at this height
+  // Cane seat and back, set just inside the rails.
+  beam('cane', 0, seatF[0] - 0.01, seatF[1] - 0.02, seatB[0] - 0.01, seatB[1], XS * 2 - 0.05, 0.012, undefined, 0.12);
+  beam('cane', 0, seatB[0], seatB[1] - 0.01, backTop[0] - 0.04, backTop[1] + 0.03, XS * 2 - 0.05, 0.012, undefined, 0.12);
+  for (const s of [-1, 1]) {
+    const sx = s * XS;
+    beam('wood', sx, seatF[0], seatF[1] + 0.03, seatB[0], seatB[1] - 0.03, 0.05, 0.07, TEAK); // seat rail
+    beam('wood', sx, seatB[0] - 0.02, seatB[1] + 0.02, backTop[0], backTop[1], 0.05, 0.06, TEAK); // back rail
+    r.box('wood', sx, 0.315, seatF[1], 0.055, 0.63, 0.055, { color: DARK_TEAK }); // front leg, up to the arm
+    r.box('wood', sx, 0.36, legBZ, 0.055, 0.72, 0.055, { color: DARK_TEAK }); // back leg, up to the back
+    r.box('wood', sx, 0.12, (seatF[1] + legBZ) / 2, 0.035, 0.04, seatF[1] - legBZ, { color: DARK_TEAK }); // side stretcher
+    // Long arm, resting on the front leg and running back into the back frame.
+    const armY = 0.645, armZ0 = onBack(armY) - 0.02, armZ1 = 0.66;
+    r.box('wood', s * (XS + 0.02), armY, (armZ0 + armZ1) / 2, 0.1, 0.035, armZ1 - armZ0, { color: TEAK });
   }
-  r.box('wood', 0, 0.12, 0.36, 0.56, 0.04, 0.04, { color: DARK_TEAK });
-  r.box('wood', 0, 0.12, -0.62, 0.56, 0.04, 0.04, { color: DARK_TEAK });
-  r.collide(-0.38, -0.7, 0.38, 0.62);
+  for (const z of [seatF[1], legBZ]) r.box('wood', 0, 0.12, z, XS * 2, 0.04, 0.035, { color: DARK_TEAK });
+  r.box('wood', 0, seatF[0] - 0.01, seatF[1] + 0.02, XS * 2, 0.06, 0.04, { color: TEAK }); // front seat rail
+  r.box('wood', 0, backTop[0] - 0.01, backTop[1] + 0.01, XS * 2 + 0.05, 0.06, 0.05, { color: TEAK }); // top rail
+  r.collide(-0.38, -0.78, 0.38, 0.68);
 }
 
 /** Small round teapoy with a davara-tumbler of filter coffee. */

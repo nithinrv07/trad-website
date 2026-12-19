@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Batch } from '../shared/batch';
 import { archX, palm, tree } from '../shared/props';
+import { CURTAINS, curtainPanel, fanlight, shade } from '../shared/windows';
 import { MANSION, STREET_HALF } from '../shared/layout';
 import { rng } from '../shared/textures';
 
@@ -55,23 +56,70 @@ export function house(b: Batch, h: HouseSpec) {
     b.span('plaster', X(wallD - 0.1), H + 0.88 + i * 0.32, zc - w / 2, X(wallD + 0.2), H + 1.2 + i * 0.32, zc + w / 2, { color: i % 2 ? h.trim : h.wall });
   }
 
-  // Door with carved frame
-  b.span('carved', face - h.side * 0.05, 0.55, zc - 1.0, face, 3.3, zc - 0.78, { color: '#ffffff', uv: 1 });
-  b.span('carved', face - h.side * 0.05, 0.55, zc + 0.78, face, 3.3, zc + 1.0, { color: '#ffffff', uv: 1 });
-  b.span('carved', face - h.side * 0.05, 3.3, zc - 1.0, face, 3.55, zc + 1.0, { color: '#ffffff', uv: 1 });
-  b.span('wood', face + h.side * 0.04, 0.55, zc - 0.78, face + h.side * 0.06, 3.3, zc + 0.78, { color: '#8a5a3a', uv: 1.2 });
+  // A depth offset out from the wall towards the street.
+  const out = (d: number) => face - h.side * d;
+  const look = rng(h.seed * 7 + 13); // own stream, so the layout below keeps its old randomness
+  // A curtain that stands out against both the shutters and the wall.
+  const hue = (c: string) => new THREE.Color(c).getHSL({ h: 0, s: 0, l: 0 }).h;
+  const far = (a: string, c: string) => { const d = Math.abs(hue(a) - hue(c)); return Math.min(d, 1 - d) > 0.16; };
+  const start = Math.floor(look() * CURTAINS.length);
+  const curtain = CURTAINS.map((_, k) => CURTAINS[(start + k) % CURTAINS.length]).find((c) => far(c, h.shutter) && far(c, h.wall)) ?? CURTAINS[start];
+  const painted = look() > 0.45;
+  const doorColor = painted ? shade(h.shutter, 1.2) : ['#b07a4a', '#c08a56', '#a06a3e'][Math.floor(look() * 3)];
+  const doorMat = painted ? 'plaster' : 'wood';
 
-  // Ground-floor windows
+  // Front door: carved frame, two panelled leaves with brass studs and ring pulls.
+  b.span('carved', out(0.08), 0.55, zc - 1.0, face, 3.3, zc - 0.78, { color: '#ffffff', uv: 1 });
+  b.span('carved', out(0.08), 0.55, zc + 0.78, face, 3.3, zc + 1.0, { color: '#ffffff', uv: 1 });
+  b.span('carved', out(0.08), 3.3, zc - 1.0, face, 3.58, zc + 1.0, { color: '#ffffff', uv: 1 });
+  b.span('stone', out(0.12), 0.52, zc - 0.95, face, 0.6, zc + 0.95, { color: '#9e9384' }); // threshold
+  for (const s of [-1, 1]) {
+    const z0 = zc + s * 0.012, z1 = zc + s * 0.78;
+    b.span(doorMat, out(0.005), 0.6, Math.min(z0, z1), out(0.04), 3.3, Math.max(z0, z1), { color: doorColor, uv: 1.2 });
+    for (const [y0, y1] of [[0.75, 1.5], [1.65, 2.45], [2.6, 3.15]]) {
+      const pz0 = zc + s * 0.11, pz1 = zc + s * 0.68;
+      b.span(doorMat, out(0.04), y0, Math.min(pz0, pz1), out(0.06), y1, Math.max(pz0, pz1), { color: shade(doorColor, 0.82), uv: 1 });
+      for (const y of [y0 - 0.075, y1 + 0.075]) for (const k of [0.2, 0.395, 0.59]) b.cyl('brass', out(0.05), y, zc + s * k, 0.018, 0.018, 0.02, { seg: 8 });
+    }
+    b.geom('brass', new THREE.TorusGeometry(0.06, 0.009, 6, 16).rotateY(Math.PI / 2), m4().makeTranslation(out(0.07), 1.75, zc + s * 0.12), '#ffffff');
+  }
+  b.span(doorMat, out(0.04), 0.6, zc - 0.025, out(0.065), 3.3, zc + 0.025, { color: shade(doorColor, 0.72) });
+  // Steps up to the door where there is no thinnai in front of it.
+  if (!h.verandah) {
+    b.span('stone', out(0.62), 0, zc - 0.95, face, 0.2, zc + 0.95, { color: '#b5aa98' });
+    b.span('stone', out(0.34), 0.2, zc - 0.95, face, 0.42, zc + 0.95, { color: '#c2b7a5' });
+  }
+  // Mango-leaf thoranam under the lintel on most houses.
+  if (look() > 0.3) {
+    b.span('dark', out(0.1), 3.27, zc - 0.85, out(0.11), 3.285, zc + 0.85, { color: '#c9a24a' });
+    for (let k = 0; k < 11; k++) {
+      const z = zc - 0.75 + k * 0.15;
+      b.box('foliage', out(0.11), 3.17, z, 0.012, 0.19, 0.075, { color: k % 2 ? '#3f7a2a' : '#4e8a30', rot: [((k * 37) % 7 - 3) * 0.03, 0, 0] });
+    }
+  }
+
+  // Ground-floor windows: painted shutters folded open, brass bars and a cotton curtain behind.
   const winZ: number[] = [];
   for (let z = h.z0 + 1.8; z < h.z1 - 1.2; z += 2.6) if (Math.abs(z - zc) > 1.9) winZ.push(z);
+  const louvre = shade(h.shutter, 0.72), stile = shade(h.shutter, 1.15);
   for (const z of winZ) {
-    b.span('plaster', face - h.side * 0.08, 1.2, z - 0.62, face, 2.9, z + 0.62, { color: h.trim });
-    b.span('dark', face - h.side * 0.09, 1.35, z - 0.48, face - h.side * 0.07, 2.75, z + 0.48, { color: '#1a120c' });
+    b.span('plaster', out(0.08), 1.2, z - 0.62, face, 2.9, z + 0.62, { color: h.trim });
+    curtainPanel(b, out(0.085), out(0.09), 1.35, 2.75, z - 0.48, z + 0.48, curtain);
+    // Painted inner frame and a mid rail
+    for (const s of [-1, 1]) b.span('plaster', out(0.09), 1.35, z + s * 0.48 - 0.03, out(0.11), 2.75, z + s * 0.48 + 0.03, { color: stile });
+    b.span('plaster', out(0.09), 1.33, z - 0.48, out(0.11), 1.39, z + 0.48, { color: stile });
+    b.span('plaster', out(0.09), 2.71, z - 0.48, out(0.11), 2.77, z + 0.48, { color: stile });
     for (const s of [-1, 1]) {
-      b.span('wood', face - h.side * 0.12, 1.35, z + s * 0.48, face - h.side * 0.09, 2.75, z + s * 0.98, { color: h.shutter, uv: 1 });
-      for (let k = 0; k < 5; k++) b.span('dark', face - h.side * 0.13, 1.5 + k * 0.25, z + s * 0.5, face - h.side * 0.12, 1.53 + k * 0.25, z + s * 0.96, { color: '#2a1a10' });
+      const a = z + s * 0.51, c = z + s * 0.99;
+      b.span('plaster', out(0.09), 1.35, Math.min(a, c), out(0.12), 2.75, Math.max(a, c), { color: h.shutter, uv: 1 });
+      for (let k = 0; k < 6; k++) {
+        const y = 1.48 + k * 0.205;
+        b.span('plaster', out(0.12), y, Math.min(a, c) + 0.05, out(0.135), y + 0.05, Math.max(a, c) - 0.05, { color: louvre });
+      }
+      b.cyl('brass', out(0.13), 2.05, z + s * 0.93, 0.015, 0.015, 0.03, { seg: 8 });
     }
-    for (let k = 0; k < 4; k++) b.cyl('brass', face - h.side * 0.1, 2.05, z - 0.36 + k * 0.24, 0.012, 0.012, 1.3, { seg: 5 });
+    for (let k = 0; k < 4; k++) b.cyl('brass', out(0.1), 2.05, z - 0.36 + k * 0.24, 0.012, 0.012, 1.3, { seg: 5 });
+    b.span('brass', out(0.095), 2.02, z - 0.48, out(0.105), 2.05, z + 0.48);
   }
 
   // Upper-floor arched windows
@@ -80,9 +128,24 @@ export function house(b: Batch, h: HouseSpec) {
     for (let z = h.z0 + 1.4; z < h.z1 - 0.8; z += 2.1) {
       b.span('plaster', face - h.side * 0.07, 5.0, z - 0.55, face, 6.6, z + 0.55, { color: h.trim });
       archX(b, 'plaster', face - h.side * 0.035, 6.6, z, 0.55, 0.07, h.trim);
-      b.span('dark', face - h.side * 0.085, 5.12, z - 0.42, face - h.side * 0.07, 6.6, z + 0.42, { color: '#1a120c' });
-      archX(b, 'dark', face - h.side * 0.078, 6.6, z, 0.42, 0.02, '#1a120c');
-      for (const s of [-1, 1]) b.span('wood', face - h.side * 0.1, 5.12, z + s * 0.21 - 0.2, face - h.side * 0.085, 6.5, z + s * 0.21 + 0.2, { color: h.shutter, uv: 1 });
+      // Curtain behind, a fanlight of coloured glass in the arch and painted half-shutters.
+      curtainPanel(b, out(0.072), out(0.078), 5.12, 6.6, z - 0.42, z + 0.42, curtain);
+      archX(b, 'plaster', out(0.078), 6.6, z, 0.42, 0.012, stile);
+      fanlight(b, out(0.086), 6.6, z, 0.4, h.side, stile);
+      b.span('plaster', out(0.08), 6.57, z - 0.42, out(0.1), 6.63, z + 0.42, { color: stile });
+      b.span('plaster', out(0.08), 5.85, z - 0.012, out(0.1), 6.6, z + 0.012, { color: stile });
+      b.span('plaster', out(0.08), 5.84, z - 0.42, out(0.1), 5.87, z + 0.42, { color: stile });
+      // Shutters folded back against the wall, except where the family keeps them shut.
+      const open = look() > 0.25;
+      for (const s of [-1, 1]) {
+        const a = z + s * (open ? 0.57 : 0.01), c = z + s * (open ? 0.97 : 0.41);
+        b.span('plaster', out(open ? 0.01 : 0.085), 5.12, Math.min(a, c), out(open ? 0.035 : 0.105), 6.5, Math.max(a, c), { color: h.shutter, uv: 1 });
+        for (let k = 0; k < 6; k++) {
+          const y = 5.26 + k * 0.205;
+          b.span('plaster', out(open ? 0.035 : 0.105), y, Math.min(a, c) + 0.05, out(open ? 0.048 : 0.118), y + 0.05, Math.max(a, c) - 0.05, { color: louvre });
+        }
+      }
+      if (open) for (let k = 0; k < 3; k++) b.cyl('brass', out(0.09), 5.85, z - 0.25 + k * 0.25, 0.01, 0.01, 1.4, { seg: 5 });
     }
     if (r() > 0.4) {
       // Small balcony with balusters
@@ -167,7 +230,7 @@ export function buildStreet() {
     if (side > 0 && z > -20 && z < 20) continue;
     palm(b, side * (20 + pr() * 10), z, 11 + pr() * 5, 100 + i);
   }
-  for (const [x, z] of [[24, -10], [27, 8], [44, -20], [46, 20]]) palm(b, x, z, 14, x * 7 + z);
+  for (const [x, z] of [[24, -20.5], [29, 20.5], [44, -20], [46, 20]]) palm(b, x, z, 14, x * 7 + z);
   tree(b, -2.6, 58, 1.4, 301);
   tree(b, 2.8, 61, 1.2, 302);
   tree(b, -24, 26, 1.6, 303);

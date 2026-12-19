@@ -4,6 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { Batch } from '../shared/batch';
 import { getMaterials } from '../shared/materials';
 import { archX } from '../shared/props';
+import { curtainPanel, fanlight, shade } from '../shared/windows';
 import { DOOR, FLOOR, HALL, MANSION } from '../shared/layout';
 import { bananaLeafTex, bananaTrunkTex, canvasTexture, doorTex, kolamTex, lintelTex, mangoLeafTex, rng } from '../shared/textures';
 import { removeColliders, setColliders, setCollidersEnabled } from '../../systems/CollisionDetection/collision';
@@ -58,11 +59,16 @@ function buildFacade() {
     if (Math.abs(z) < 3) continue;
     b.span('plaster', fx - 0.24, 5.9, z - 0.65, fx - 0.15, 7.8, z + 0.65, { color: TRIM });
     archX(b, 'plaster', fx - 0.195, 7.8, z, 0.65, 0.09, TRIM);
-    b.span('dark', fx - 0.26, 6.05, z - 0.5, fx - 0.24, 7.8, z + 0.5, { color: '#1a100a' });
-    archX(b, 'dark', fx - 0.25, 7.8, z, 0.5, 0.02, '#1a100a');
+    // Cream curtains behind brass bars, a coloured-glass fanlight, maroon shutters folded open.
+    curtainPanel(b, fx - 0.24, fx - 0.255, 6.05, 7.8, z - 0.5, z + 0.5, '#efe2c6');
+    archX(b, 'plaster', fx - 0.255, 7.8, z, 0.5, 0.012, TRIM);
+    fanlight(b, fx - 0.263, 7.8, z, 0.47, 1, TRIM);
+    b.span('plaster', fx - 0.255, 7.77, z - 0.5, fx - 0.275, 7.83, z + 0.5, { color: TRIM });
+    for (let k = 0; k < 4; k++) b.cyl('brass', fx - 0.27, 6.9, z - 0.36 + k * 0.24, 0.012, 0.012, 1.7, { seg: 5 });
     for (const s of [-1, 1]) {
-      b.span('wood', fx - 0.3, 6.05, z + s * 0.25 - 0.24, fx - 0.26, 7.75, z + s * 0.25 + 0.24, { color: SHUTTER, uv: 1 });
-      for (let k = 0; k < 6; k++) b.span('dark', fx - 0.31, 6.25 + k * 0.24, z + s * 0.25 - 0.22, fx - 0.3, 6.28 + k * 0.24, z + s * 0.25 + 0.22, { color: '#2a0c0c' });
+      const a = z + s * 0.67, c = z + s * 1.13;
+      b.span('plaster', fx - 0.155, 6.05, Math.min(a, c), fx - 0.185, 7.75, Math.max(a, c), { color: SHUTTER, uv: 1 });
+      for (let k = 0; k < 7; k++) b.span('plaster', fx - 0.185, 6.2 + k * 0.215, Math.min(a, c) + 0.05, fx - 0.2, 6.25 + k * 0.215, Math.max(a, c) - 0.05, { color: shade(SHUTTER, 0.7) });
     }
     b.span('plaster', fx - 0.4, 5.82, z - 0.75, fx - 0.15, 5.9, z + 0.75, { color: TRIM });
   }
@@ -71,9 +77,9 @@ function buildFacade() {
   for (let z = -2.65; z <= 2.65; z += 0.19) b.cyl('plaster', fx - 1.2, 5.78, z, 0.035, 0.05, 0.6, { color: TRIM, seg: 6 });
   b.span('wood', fx - 1.28, 6.08, -2.8, fx - 1.12, 6.16, 2.8, { color: '#4a2a1a' });
   for (const z of [-1.5, 0, 1.5]) {
-    b.span('dark', fx - 0.2, 5.5, z - 0.55, fx - 0.16, 7.7, z + 0.55, { color: '#1a100a' });
+    curtainPanel(b, fx - 0.16, fx - 0.19, 5.5, 7.7, z - 0.55, z + 0.55, ['#8a2a2a', '#c9a24a', '#8a2a2a'][(z / 1.5 + 1) | 0]);
     archX(b, 'plaster', fx - 0.22, 7.7, z, 0.62, 0.06, TRIM);
-    archX(b, 'dark', fx - 0.18, 7.7, z, 0.55, 0.04, '#1a100a');
+    fanlight(b, fx - 0.252, 7.7, z, 0.52, 1, TRIM);
   }
   for (const z of [-2.25, -0.75, 0.75, 2.25]) b.cyl('plaster', fx - 0.3, 6.6, z, 0.09, 0.11, 2.3, { color: TRIM, seg: 10 });
 
